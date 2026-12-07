@@ -54,6 +54,18 @@
     ticket: { nome: "Ticket Médio", fmt: fBRL2, fmtLabel: '"R$ "0.00', unidade: "" }
   };
 
+  // Rótulo em cima da barra. Com muitos meses cada barra tem poucos milímetros e "R$ 620 mil" ou
+  // "R$ 630,71" encostam no vizinho: aí o rótulo encurta e a unidade vai uma vez só no título do gráfico.
+  function rotuloDaBarra(met, nBarras, comp) {
+    if (nBarras <= 7) return { fmt: METRICAS[met].fmtLabel, unidade: "" };
+    if (met === "fat") {
+      return comp ? { fmt: '[>=1000000]0.0,,"mi";0,', unidade: "R$ mil" }
+        : { fmt: '[>=1000000]0.0,," mi";[>=1000]0," mil";0', unidade: "R$" };
+    }
+    if (met === "ticket") return comp ? { fmt: "0", unidade: "R$" } : { fmt: '"R$ "0', unidade: "" };
+    return { fmt: METRICAS[met].fmtLabel, unidade: "" };
+  }
+
   // ---------- cálculo ----------
   function calcular(ctx) {
     var rows = ctx.rows, D = ctx.dicts, hoje = ctx.hoje || new Date();
@@ -261,20 +273,23 @@
     var s = pptx.addSlide();
     s.addImage(img("bg_dados.png", { x: -0.06, y: -0.06, w: 20.12, h: 11.37 }));
     cabecalho(pptx, s, titulo, (res.comp ? "2026 vs 2025" : "Mensal") + (res.parcial ? " · até " + res.fimTxt.slice(0, 5) : ""));
-    var labels = res.meses.map(nomeMesMin);
-    var grade = [[CIDADES[0], 0.4, 1.3], [CIDADES[1], 10.3, 1.3], [CIDADES[2], 0.4, 4.75], [SUL, 10.3, 4.75]];
+    var apertado = res.meses.length > 7;
+    var labels = res.meses.map(function (mk) { return apertado ? nomeMesMin(mk).slice(0, 3) : nomeMesMin(mk); });
+    var rot = rotuloDaBarra(met, labels.length * (res.comp ? 2 : 1), res.comp);
+    var grade = [[CIDADES[0], 0.25, 1.3], [CIDADES[1], 10.1, 1.3], [CIDADES[2], 0.25, 4.75], [SUL, 10.1, 4.75]];
     grade.forEach(function (g) {
       var c = g[0], x = g[1], y = g[2], vals = S[c.chave][met], v25 = res.comp ? res.serie25[proc.dict][c.chave][met] : [], mx = Math.max.apply(null, vals.concat(v25).concat([1]));
       var arred = function (q) { return Math.round(q * 100) / 100; };
-      s.addText(c.nome, { x: x + 0.1, y: y, w: 8, h: 0.4, fontFace: "Calibri", fontSize: 16, bold: true, color: "262626", margin: 0 });
+      s.addText([{ text: c.nome }].concat(rot.unidade ? [{ text: "  (valores em " + rot.unidade + ")", options: { fontSize: 11, bold: false, color: "808080" } }] : []),
+        { x: x + 0.1, y: y, w: 8, h: 0.4, fontFace: "Calibri", fontSize: 16, bold: true, color: "262626", margin: 0 });
       var dadosGraf = res.comp ? [{ name: "2025", labels: labels, values: v25.map(arred) }, { name: "2026", labels: labels, values: vals.map(arred) }]
         : [{ name: M.nome, labels: labels, values: vals.map(arred) }];
       s.addChart(pptx.charts.BAR, dadosGraf, {
-        x: x, y: y + 0.35, w: 9.3, h: 3.05, barDir: "col", barGapWidthPct: res.comp ? 40 : 55, chartColors: res.comp ? [COR_ANO_ANT, c.cor] : [c.cor],
+        x: x, y: y + 0.35, w: 9.65, h: 3.05, barDir: "col", barGapWidthPct: res.comp ? 40 : 55, chartColors: res.comp ? [COR_ANO_ANT, c.cor] : [c.cor],
         showLegend: !!res.comp, legendPos: "t", legendFontSize: 11, legendColor: "404040",
         valAxisHidden: true, valAxisMinVal: 0, valAxisMaxVal: mx * 1.22, valGridLine: { style: "none" }, catGridLine: { style: "none" },
         catAxisLabelFontSize: 11, catAxisLabelColor: "808080", catAxisLineShow: false,
-        showValue: true, dataLabelFontSize: res.comp ? (met === "fat" ? 9 : 10) : 11, dataLabelFontBold: true, dataLabelColor: "404040", dataLabelPosition: "outEnd", dataLabelFormatCode: M.fmtLabel
+        showValue: true, dataLabelFontSize: res.comp ? (apertado ? 9 : 10) : 11, dataLabelFontBold: true, dataLabelColor: "404040", dataLabelPosition: "outEnd", dataLabelFormatCode: rot.fmt
       });
     });
     // caixa de Insights
