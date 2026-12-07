@@ -4675,6 +4675,8 @@ function iniciarPainel(DATA) {
     return s + p + a.toLocaleString("pt-BR", { maximumFractionDigits: 0 });
   }
   function nvMi(v) { return "R$ " + ((v || 0) / 1e6).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " mi"; }
+  // nas tabelas vai o valor cheio (R$ 1.234.567,89); o resumido ("R$ 1,2 mi") fica só nos cartões e gráficos
+  function nvRs(v) { return fmtFullBRL(v || 0); }
   function nvCls(p) { return p >= .95 ? "g" : p >= .85 ? "w" : "c"; }
   function nvCor(p) { return p >= .95 ? "var(--good)" : p >= .85 ? "var(--warn)" : "var(--crit)"; }
   function nvFundo(p) { return p >= .95 ? "var(--good-bg)" : p >= .85 ? "var(--warn-bg)" : "var(--crit-bg)"; }
@@ -5106,10 +5108,10 @@ function iniciarPainel(DATA) {
     }
 
     var linhas = LS.map(function (r) {
-      return "<tr><td>" + r.mes + "/" + r.k.slice(2, 4) + "</td><td>" + nvMi(r.tm) + "</td><td>" + nvMi(r.tv) + "</td>" +
+      return "<tr><td>" + r.mes + "/" + r.k.slice(2, 4) + "</td><td>" + nvRs(r.tm) + "</td><td>" + nvRs(r.tv) + "</td>" +
         nvPillCel(div(r.ev, r.em)) + nvPillCel(div(r.ov, r.om)) + nvBarCel(div(r.tv, r.tm)) + "</tr>";
     });
-    var tot = '<tr class="total"><td>Total</td><td>' + nvMi(T.tm) + "</td><td>" + nvMi(T.tv) + "</td>" +
+    var tot = '<tr class="total"><td>Total</td><td>' + nvRs(T.tm) + "</td><td>" + nvRs(T.tv) + "</td>" +
       nvPillCel(div(T.ev, T.em)) + nvPillCel(div(T.ov, T.om)) + nvBarCel(div(T.tv, T.tm)) + "</tr>";
 
     return '<div class="panel c12">' + stats + "</div>" +
@@ -5132,9 +5134,9 @@ function iniciarPainel(DATA) {
     var TC = [0, 0, 0, 0];
     function lin(rot, e, b, kl) {
       return "<tr" + (kl ? ' class="' + kl + '"' : "") + "><td>" + nvEsc(rot) + "</td>" +
-        '<td class="sep">' + nvMi(e[1]) + "</td><td>" + nvMi(e[0]) + "</td>" + nvPillCel(div(e[0], e[1])) +
-        '<td class="sep">' + nvMi(b[1]) + "</td><td>" + nvMi(b[0]) + "</td>" + nvPillCel(div(b[0], b[1])) +
-        '<td class="sep">' + nvMi(e[1] + b[1]) + "</td><td>" + nvMi(e[0] + b[0]) + "</td>" +
+        '<td class="sep">' + nvRs(e[1]) + "</td><td>" + nvRs(e[0]) + "</td>" + nvPillCel(div(e[0], e[1])) +
+        '<td class="sep">' + nvRs(b[1]) + "</td><td>" + nvRs(b[0]) + "</td>" + nvPillCel(div(b[0], b[1])) +
+        '<td class="sep">' + nvRs(e[1] + b[1]) + "</td><td>" + nvRs(e[0] + b[0]) + "</td>" +
         nvBarCel(div(e[0] + b[0], e[1] + b[1])) + "</tr>";
     }
     var corpo = ordc.map(function (c) {
@@ -5168,8 +5170,8 @@ function iniciarPainel(DATA) {
     var P = D.proc, ordP = Object.keys(P).sort(function (a, b) { return P[b][0] - P[a][0]; });
     var lp = ordP.map(function (k) {
       var v = P[k];
-      return "<tr><td>" + nvEsc(k) + "</td><td>" + nvCp(v[0]) + "</td>" + nvPillCel(div(v[0], v[1])) +
-        "<td>" + nvCp(v[1] - v[0]) + "</td></tr>";
+      return "<tr><td>" + nvEsc(k) + "</td><td>" + nvRs(v[0]) + "</td>" + nvPillCel(div(v[0], v[1])) +
+        "<td>" + nvRs(v[1] - v[0]) + "</td></tr>";
     });
 
     var CM = D.centroMes, centros = Object.keys(CM).sort();
@@ -5215,7 +5217,7 @@ function iniciarPainel(DATA) {
     });
     var l = lista.map(function (e) {
       return "<tr><td>" + nvEsc(e.nome) + '<div class="nv-sub">' + nvEsc(e.cen) + " · " + nvEsc(e.sup) + "</div></td>" +
-        "<td>" + nvCp(e.v) + "</td>" + nvBarCel(div(e.v, e.m)) +
+        "<td>" + nvRs(e.v) + "</td>" + nvBarCel(div(e.v, e.m)) +
         (sul ? "<td>" + nvInt(e.esc - e.trab) + "</td>"
           : "<td>" + nvInt(e.q) + "</td><td>" + nvN2(div(e.q, e.pd)) + "</td>") +
         nvPillCel(div(e.trab, e.esc)) + "</tr>";
@@ -5352,12 +5354,12 @@ function iniciarPainel(DATA) {
         return c ? "<td>" + fn(c) + "</td>" : '<td class="nv-sub">marque motivos</td>';
       }).join("") + "</tr>";
     };
-    var sinal = function (v) { return (v < 0 ? "−" : "+") + " " + nvCp(Math.abs(v)); };
+    var sinal = function (v) { return (v < 0 ? "−" : "+") + " " + nvRs(Math.abs(v)); };
     var cenario = nvTabela(["", "Hoje", "Descontando os motivos marcados" + (selKeys.length ? " (" + selKeys.length + ")" : ""), "Sem nenhuma falta"], [
-      linhaC("Projetado (meta)", function (c) { return nvCp(c.proj); }),
-      linhaC("− Perda por faltas", function (c) { return nvCp(c.perda); }),
+      linhaC("Projetado (meta)", function (c) { return nvRs(c.proj); }),
+      linhaC("− Perda por faltas", function (c) { return nvRs(c.perda); }),
       linhaC("± Dias trabalhados acima/abaixo da meta", function (c) { return sinal(c.resid); }),
-      linhaC("= Realizado", function (c) { return nvCp(c.real); }),
+      linhaC("= Realizado", function (c) { return nvRs(c.real); }),
       linhaC("Falta (−) ou sobra (+) para a meta", function (c) { return sinal(c.gap); }),
       linhaC("Atingimento", function (c) { return "<b>" + nvPct(c.ating) + "</b>"; }, "total")
     ]);
@@ -5373,7 +5375,7 @@ function iniciarPainel(DATA) {
     var rank = '<div class="nv-rank">' + itens.map(function (d) {
       return '<div class="nv-rank-n" title="' + nvEsc(d.nome) + '"><i style="background:' + d.cor + '"></i><span>' + nvEsc(d.nome) + "</span></div>" +
         '<div class="nv-trilho"><div style="width:' + (maxP ? (d.perda / maxP * 100).toFixed(1) : 0) + "%;background:" + d.cor + '"></div></div>' +
-        '<div class="nv-rank-v"><b>' + nvCp(d.perda) + "</b> · " + nvPct(div(d.perda, imp[0])) + " da meta · " + nvInt(d.n) + " faltas</div>";
+        '<div class="nv-rank-v"><b>' + nvRs(d.perda) + "</b> · " + nvPct(div(d.perda, imp[0])) + " da meta · " + nvInt(d.n) + " faltas</div>";
     }).join("") + "</div>";
 
     var graf4 = nvChartProj(D.L.map(function (r) {
@@ -5393,18 +5395,18 @@ function iniciarPainel(DATA) {
       var f = D.faltaMes[r.k]; if (!f) return "";
       return "<tr><td>" + r.mes + "/" + r.k.slice(2, 4) + "</td><td>" + nvInt(f[1]) + "</td><td>" + nvInt(f[0]) + "</td>" +
         '<td><span class="nvpill ' + nvCls(1 - div(f[0], f[1])) + '">' + nvPct(div(f[0], f[1])) + "</span></td>" +
-        "<td>" + nvCp(f[2]) + "</td></tr>";
+        "<td>" + nvRs(f[2]) + "</td></tr>";
     });
     var tpd = 0; Object.keys(D.faltaMes).forEach(function (k) { tpd += D.faltaMes[k][2]; });
     var tmes = '<tr class="total"><td>Total</td><td>' + nvInt(D.escTot) + "</td><td>" + nvInt(D.nFal) + "</td>" +
-      '<td><span class="nvpill ' + nvCls(1 - div(D.nFal, D.escTot)) + '">' + nvPct(div(D.nFal, D.escTot)) + "</span></td><td>" + nvCp(tpd) + "</td></tr>";
+      '<td><span class="nvpill ' + nvCls(1 - div(D.nFal, D.escTot)) + '">' + nvPct(div(D.nFal, D.escTot)) + "</span></td><td>" + nvRs(tpd) + "</td></tr>";
 
     var FS = D.faltaSup;
     var lsup = Object.keys(FS).sort(function (a, b) { return FS[b][2] - FS[a][2]; }).slice(0, 15).map(function (k) {
       var v = FS[k];
       return "<tr><td>" + nvEsc(k) + "</td><td>" + nvInt(v[1]) + "</td><td>" + nvInt(v[0]) + "</td>" +
         '<td><span class="nvpill ' + nvCls(1 - div(v[0], v[1])) + '">' + nvPct(div(v[0], v[1])) + "</span></td>" +
-        "<td>" + nvCp(v[2]) + "</td></tr>";
+        "<td>" + nvRs(v[2]) + "</td></tr>";
     });
 
     return '<div class="panel c12">' + stats + "</div>" +
